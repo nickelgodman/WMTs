@@ -1,14 +1,14 @@
 <div align="center">
 
-# WMT
+# WMTs
 
 ### Watch Movies Together
 
 تماشای هم‌زمان فیلم و موزیک با دوستان روی اندروید، ویندوز و وب.
 
-[![Android APK](https://img.shields.io/badge/Android-APK-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/famo2004/wmt/releases/download/v1.0.0/WMT-v1.0.0-universal.apk)
-[![Windows Setup](https://img.shields.io/badge/Windows-Installer-0078D6?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/famo2004/wmt/releases/download/win-v1.0.0/WMT-1.0.0-setup.exe)
-[![Windows Portable](https://img.shields.io/badge/Windows-Portable-6D28D9?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/famo2004/wmt/releases/download/win-v1.0.0/WMT-1.0.0-portable.exe)
+[![Android APK](https://img.shields.io/badge/Android-APK-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/nickelgodman/wmt/releases/download/v1.0.0/WMT-v1.0.0-universal.apk)
+[![Windows Setup](https://img.shields.io/badge/Windows-Installer-0078D6?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/nickelgodman/wmt/releases/download/win-v1.0.0/WMT-1.0.0-setup.exe)
+[![Windows Portable](https://img.shields.io/badge/Windows-Portable-6D28D9?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/nickelgodman/wmt/releases/download/win-v1.0.0/WMT-1.0.0-portable.exe)
 [![Web PWA](https://img.shields.io/badge/Web-Open-7C3AED?style=for-the-badge&logo=googlechrome&logoColor=white)](https://famo2004.github.io/wmt/)
 
 </div>
@@ -21,6 +21,7 @@
 - اتاق موزیک با صف مشترک، تکرار و افزودن لینک یا فایل.
 - پخش موسیقی محلی در پس‌زمینه با اعلان زنده در اندروید.
 - پلی‌لیست و کتابخانه موسیقی و ویدیو در اندروید.
+- موزیک: علاقه‌مندی‌ها، فیلترهای هوشمند، پریست‌های اکولایزر، تقویت بیس، سرعت پخش و لیریکس همگام LRC.
 - زیرنویس داخلی و فایل‌های SRT و VTT با تنظیم اندازه، رنگ و پس‌زمینه.
 - استخراج زیرنویس از داخل فیلم در نسخه وب.
 - چت و واکنش‌های سریع روی فیلم و موزیک.

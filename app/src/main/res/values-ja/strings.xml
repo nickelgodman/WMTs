@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">WMT</string>
+    <string name="app_name">WMTs</string>
     <string name="home_badge">一緒に見る</string>
     <string name="home_tagline">一緒に映画を観たり、一時停止したり、リアルタイムでチャットしたりできます。</string>
     <string name="home_online_title">オンラインで一緒に見る</string>

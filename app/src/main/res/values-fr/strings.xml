@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">WMT</string>
+    <string name="app_name">WMTs</string>
     <string name="home_badge">Regarder ensemble</string>
     <string name="home_tagline">Regardez un film ensemble, mettez en pause ensemble et discutez en temps réel.</string>
     <string name="home_online_title">Regarder ensemble en ligne</string>
