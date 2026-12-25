@@ -473,4 +473,18 @@
     <string name="both_remote_desc">The other person chose the film on their device. Choose the same film from your own device too; no file is sent between devices.</string>
     <string name="both_remote_pick">Choose the film from my device</string>
     <string name="both_remote_toast">The other person selected the film</string>
+    <string name="music_filter_recent">לאחרונה</string>
+    <string name="music_filter_long">ארוך</string>
+    <string name="music_favorite_add">הוסף למועדפים</string>
+    <string name="music_favorite_remove">הסר מהמועדפים</string>
+    <string name="music_eq_presets">הגדרות קבועות מראש</string>
+    <string name="music_eq_flat">שטוח</string>
+    <string name="music_eq_rock">רוק</string>
+    <string name="music_eq_pop">פופ</string>
+    <string name="music_eq_jazz">ג\'אז</string>
+    <string name="music_eq_classical">קלאסי</string>
+    <string name="music_eq_bass">בס</string>
+    <string name="music_eq_treble">טרבל</string>
+    <string name="music_bass_boost">הגברת בס</string>
+    <string name="music_playback_speed">מהירות השמעה</string>
 </resources>

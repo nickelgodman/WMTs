@@ -473,4 +473,18 @@
     <string name="both_remote_desc">The other person chose the film on their device. Choose the same film from your own device too; no file is sent between devices.</string>
     <string name="both_remote_pick">Choose the film from my device</string>
     <string name="both_remote_toast">The other person selected the film</string>
+    <string name="music_filter_recent">최근</string>
+    <string name="music_filter_long">롱</string>
+    <string name="music_favorite_add">즐겨찾기 추가</string>
+    <string name="music_favorite_remove">즐겨찾기에서 제거</string>
+    <string name="music_eq_presets">사전 설정</string>
+    <string name="music_eq_flat">플랫</string>
+    <string name="music_eq_rock">록</string>
+    <string name="music_eq_pop">팝</string>
+    <string name="music_eq_jazz">재즈</string>
+    <string name="music_eq_classical">클래식</string>
+    <string name="music_eq_bass">베이스</string>
+    <string name="music_eq_treble">고음</string>
+    <string name="music_bass_boost">베이스 부스트</string>
+    <string name="music_playback_speed">재생 속도</string>
 </resources>

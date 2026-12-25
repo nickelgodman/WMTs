@@ -473,4 +473,18 @@
     <string name="both_remote_desc">The other person chose the film on their device. Choose the same film from your own device too; no file is sent between devices.</string>
     <string name="both_remote_pick">Choose the film from my device</string>
     <string name="both_remote_toast">The other person selected the film</string>
+    <string name="music_filter_recent">最近</string>
+    <string name="music_filter_long">长</string>
+    <string name="music_favorite_add">Add to favorites</string>
+    <string name="music_favorite_remove">Remove from favorites</string>
+    <string name="music_eq_presets">预设</string>
+    <string name="music_eq_flat">平</string>
+    <string name="music_eq_rock">摇滚</string>
+    <string name="music_eq_pop">流行</string>
+    <string name="music_eq_jazz">爵士乐</string>
+    <string name="music_eq_classical">古典</string>
+    <string name="music_eq_bass">低音炮</string>
+    <string name="music_eq_treble">高音</string>
+    <string name="music_bass_boost">低音增强</string>
+    <string name="music_playback_speed">播放速度</string>
 </resources>

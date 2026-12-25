@@ -11,6 +11,7 @@ import android.content.ServiceConnection
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.media.audiofx.BassBoost
 import android.media.audiofx.Equalizer
 import android.net.Uri
 import android.os.Build
@@ -36,6 +37,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -56,6 +58,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -70,6 +73,8 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
@@ -147,7 +152,11 @@ import com.famo2004.hampardeh.R
 import com.famo2004.hampardeh.data.CoverLoader
 import com.famo2004.hampardeh.data.DeviceMedia
 import com.famo2004.hampardeh.data.DeviceMediaStore
+import com.famo2004.hampardeh.data.LrcParser
 import com.famo2004.hampardeh.data.LyricsStore
+import com.famo2004.hampardeh.data.MusicAudioSettings
+import com.famo2004.hampardeh.data.MusicAudioStore
+import com.famo2004.hampardeh.data.MusicFavoritesStore
 import com.famo2004.hampardeh.data.MediaPlaylistStore
 import com.famo2004.hampardeh.data.MusicPlaybackStore
 import com.famo2004.hampardeh.data.SearchHistoryStore
@@ -179,6 +188,34 @@ import kotlin.math.abs
 
 private enum class MusicSort { DATE, NAME, ARTIST, MOST }
 private enum class MusicSection { PLAYLISTS, SONGS, ALBUMS, ARTISTS }
+
+private enum class MusicTrackFilter { ALL, FAVORITES, RECENT, MOST, LONG }
+
+private data class EqPresetDef(val id: String, val labelRes: Int, val points: List<Pair<Float, Float>>)
+
+private val EqPresets = listOf(
+    EqPresetDef("flat", R.string.music_eq_flat, emptyList()),
+    EqPresetDef("rock", R.string.music_eq_rock, listOf(60f to 0.55f, 230f to 0.20f, 910f to -0.15f, 3600f to 0.35f, 14000f to 0.55f)),
+    EqPresetDef("pop", R.string.music_eq_pop, listOf(60f to -0.10f, 230f to 0.35f, 910f to 0.50f, 3600f to 0.25f, 14000f to -0.10f)),
+    EqPresetDef("jazz", R.string.music_eq_jazz, listOf(60f to 0.35f, 230f to 0.20f, 910f to -0.10f, 3600f to 0.20f, 14000f to 0.35f)),
+    EqPresetDef("classical", R.string.music_eq_classical, listOf(60f to 0.35f, 230f to 0.15f, 910f to -0.10f, 3600f to 0.20f, 14000f to 0.40f)),
+    EqPresetDef("bass", R.string.music_eq_bass, listOf(60f to 0.80f, 230f to 0.50f, 910f to 0.0f, 3600f to 0.0f, 14000f to 0.0f)),
+    EqPresetDef("treble", R.string.music_eq_treble, listOf(60f to 0.0f, 230f to 0.0f, 910f to 0.10f, 3600f to 0.50f, 14000f to 0.80f))
+)
+
+private fun eqGainForFrequency(points: List<Pair<Float, Float>>, freqHz: Float): Float {
+    if (points.isEmpty()) return 0f
+    if (freqHz <= points.first().first) return points.first().second
+    for (i in 0 until points.size - 1) {
+        val (f0, g0) = points[i]
+        val (f1, g1) = points[i + 1]
+        if (freqHz <= f1) {
+            val t = (freqHz - f0) / (f1 - f0)
+            return g0 + (g1 - g0) * t
+        }
+    }
+    return points.last().second
+}
 
 private data class MusicTrackView(
     val media: DeviceMedia,
@@ -341,6 +378,11 @@ fun MusicScreen(
     var equalizer by remember { mutableStateOf<Equalizer?>(null) }
     var sleepEndMs by remember { mutableLongStateOf(0L) }
     var activeLyrics by remember { mutableStateOf<String?>(null) }
+    var favorites by remember { mutableStateOf(MusicFavoritesStore.load(context)) }
+    var recentUris by remember { mutableStateOf(MusicFavoritesStore.loadRecent(context)) }
+    var trackFilter by remember { mutableStateOf(MusicTrackFilter.ALL) }
+    var audioSettings by remember { mutableStateOf(MusicAudioStore.load(context)) }
+    var bassFx by remember { mutableStateOf<BassBoost?>(null) }
 
     // Track continuous hold-to-seek on Prev / Next buttons.
     var holdSeekDir by remember { mutableIntStateOf(0) } // -1 rewind, +1 forward
@@ -431,16 +473,59 @@ fun MusicScreen(
         }
     }
 
-    // Attach equalizer when audio session becomes available.
+    fun selectEqPreset(preset: EqPresetDef) {
+        val eq = equalizer ?: return
+        val range = runCatching { eq.bandLevelRange }.getOrNull() ?: shortArrayOf(-1500, 1500)
+        val bands = runCatching { eq.numberOfBands.toInt() }.getOrDefault(0).coerceAtMost(10)
+        val maxAbs = maxOf(kotlin.math.abs(range[0].toInt()), kotlin.math.abs(range[1].toInt())).toFloat()
+        val levels = (0 until bands).map { b ->
+            val hz = runCatching { eq.getCenterFreq(b.toShort()) / 1000f }.getOrDefault(1000f)
+            (eqGainForFrequency(preset.points, hz) * maxAbs).toInt().coerceIn(range[0].toInt(), range[1].toInt())
+        }
+        persistAudio(audioSettings.copy(presetId = preset.id, bandLevels = levels))
+    }
+
+    fun toggleFavorite(t: MusicTrackView) {
+        favorites = MusicFavoritesStore.toggle(context, t.uriStr)
+    }
+
+    fun persistAudio(updated: MusicAudioSettings) {
+        audioSettings = updated
+        MusicAudioStore.save(context, updated)
+        runCatching {
+            equalizer?.let { eq ->
+                eq.enabled = updated.eqEnabled
+                val range = eq.bandLevelRange
+                updated.bandLevels.forEachIndexed { i, lvl ->
+                    if (i < eq.numberOfBands) eq.setBandLevel(i.toShort(), lvl.coerceIn(range[0].toInt(), range[1].toInt()).toShort())
+                }
+            }
+            bassFx?.let { bb ->
+                bb.enabled = updated.bassStrength > 0
+                bb.setStrength(updated.bassStrength.toShort())
+            }
+            player?.setPlaybackSpeed(updated.speed)
+        }
+    }
+
+    // Attach equalizer and bass boost when audio session becomes available.
     LaunchedEffect(player?.audioSessionId) {
         val sessionId = player?.audioSessionId ?: return@LaunchedEffect
         if (sessionId <= 0 || equalizer != null) return@LaunchedEffect
         runCatching {
             equalizer = Equalizer(0, sessionId).apply { enabled = true }
+            bassFx = BassBoost(0, sessionId).apply { enabled = false }
+            persistAudio(audioSettings)
         }
     }
+    LaunchedEffect(player) {
+        runCatching { player?.setPlaybackSpeed(audioSettings.speed) }
+    }
     DisposableEffect(Unit) {
-        onDispose { runCatching { equalizer?.release() } }
+        onDispose {
+            runCatching { equalizer?.release() }
+            runCatching { bassFx?.release() }
+        }
     }
 
     fun startForegroundServiceNow() {
@@ -469,6 +554,7 @@ fun MusicScreen(
         currentQueue = list
         val target = list[index]
         currentTrack = target
+        recentUris = MusicFavoritesStore.pushRecent(context, target.uriStr)
         runCatching { playCounts = bumpPlayCount(context, target.uriStr) }
         val ok = runCatching {
             p.setMediaItems(list.map { buildMediaItem(it) }, index, 0L)
@@ -620,6 +706,19 @@ fun MusicScreen(
         }
     }
 
+    val filteredSongs = remember(sortedSongs, trackFilter, favorites, recentUris) {
+        when (trackFilter) {
+            MusicTrackFilter.ALL -> sortedSongs
+            MusicTrackFilter.FAVORITES -> sortedSongs.filter { it.uriStr in favorites }
+            MusicTrackFilter.RECENT -> {
+                val order = recentUris.withIndex().associate { it.value to it.index }
+                sortedSongs.filter { it.uriStr in order }.sortedBy { order[it.uriStr] ?: Int.MAX_VALUE }
+            }
+            MusicTrackFilter.MOST -> sortedSongs.sortedByDescending { it.playCount }
+            MusicTrackFilter.LONG -> sortedSongs.sortedByDescending { it.media.durationMs }
+        }
+    }
+
     val albumGroups = remember(sortedSongs) {
         sortedSongs.groupBy { it.displayAlbum }.toList().sortedBy { it.first.lowercase() }
     }
@@ -633,7 +732,7 @@ fun MusicScreen(
         }
         openedAlbumName != null -> albumGroups.firstOrNull { it.first == openedAlbumName }?.second ?: emptyList()
         openedArtistName != null -> artistGroups.firstOrNull { it.first == openedArtistName }?.second ?: emptyList()
-        section == MusicSection.SONGS -> sortedSongs
+        section == MusicSection.SONGS -> filteredSongs
         else -> emptyList()
     }
 
@@ -687,6 +786,8 @@ fun MusicScreen(
                 onQueryChange = { searchQuery = it },
                 history = searchHistory,
                 allTracks = sortedSongs,
+                favorites = favorites,
+                onToggleFavorite = { toggleFavorite(it) },
                 onSubmitSearch = { q ->
                     if (q.isNotBlank()) {
                         SearchHistoryStore.add(context, "music", q)
@@ -726,6 +827,8 @@ fun MusicScreen(
                 shuffleOn = shuffleOn,
                 repeatMode = repeatMode,
                 lyrics = activeLyrics,
+                isFavorite = active.uriStr in favorites,
+                onToggleFavorite = { toggleFavorite(active) },
                 showLyrics = showLyricsInPlayer,
                 showQueue = showQueueInPlayer,
                 onToggleLyrics = {
@@ -1028,6 +1131,8 @@ fun MusicScreen(
                             bottomPad = listBottomPad,
                             activeUri = currentTrack?.uriStr,
                             selectedKeys = selectedKeys,
+                            favorites = favorites,
+                            onToggleFavorite = { toggleFavorite(it) },
                             onPlay = { idx -> playFromList(plTracks, idx) },
                             onToggleSelect = { toggleSelected(it) },
                             onLongSelect = { toggleSelected(it) },
@@ -1044,6 +1149,8 @@ fun MusicScreen(
                             bottomPad = listBottomPad,
                             activeUri = currentTrack?.uriStr,
                             selectedKeys = selectedKeys,
+                            favorites = favorites,
+                            onToggleFavorite = { toggleFavorite(it) },
                             onPlay = { idx -> playFromList(list, idx) },
                             onToggleSelect = { toggleSelected(it) },
                             onLongSelect = { toggleSelected(it) },
@@ -1060,6 +1167,8 @@ fun MusicScreen(
                             bottomPad = listBottomPad,
                             activeUri = currentTrack?.uriStr,
                             selectedKeys = selectedKeys,
+                            favorites = favorites,
+                            onToggleFavorite = { toggleFavorite(it) },
                             onPlay = { idx -> playFromList(list, idx) },
                             onToggleSelect = { toggleSelected(it) },
                             onLongSelect = { toggleSelected(it) },
@@ -1147,20 +1256,27 @@ fun MusicScreen(
                                     }
                                 }
                             }
-                            MusicSection.SONGS -> SongListContent(
-                                tracks = sortedSongs,
-                                bottomPad = listBottomPad,
-                                activeUri = currentTrack?.uriStr,
-                                selectedKeys = selectedKeys,
-                                onPlay = { idx -> playFromList(sortedSongs, idx) },
-                                onToggleSelect = { toggleSelected(it) },
-                                onLongSelect = { toggleSelected(it) },
-                                onTransfer = { transferTarget = TransferTarget(it.uriStr, it.displayTitle, MediaKind.MUSIC) },
-                                onAddPlaylist = { addToPlaylistTracks = listOf(it) },
-                                onDelete = { deleteTrack = it },
-                                onShare = { shareTrack(it) },
-                                onDetails = { detailsTrack = it }
-                            )
+                            MusicSection.SONGS -> Column(Modifier.fillMaxSize()) {
+                                MusicFilterRow(selected = trackFilter, onSelect = { trackFilter = it })
+                                Box(Modifier.weight(1f)) {
+                                SongListContent(
+                                    tracks = filteredSongs,
+                                    bottomPad = listBottomPad,
+                                    activeUri = currentTrack?.uriStr,
+                                    selectedKeys = selectedKeys,
+                                    favorites = favorites,
+                                    onToggleFavorite = { toggleFavorite(it) },
+                                    onPlay = { idx -> playFromList(filteredSongs, idx) },
+                                    onToggleSelect = { toggleSelected(it) },
+                                    onLongSelect = { toggleSelected(it) },
+                                    onTransfer = { transferTarget = TransferTarget(it.uriStr, it.displayTitle, MediaKind.MUSIC) },
+                                    onAddPlaylist = { addToPlaylistTracks = listOf(it) },
+                                    onDelete = { deleteTrack = it },
+                                    onShare = { shareTrack(it) },
+                                    onDetails = { detailsTrack = it }
+                                )
+                                }
+                            }
                             MusicSection.ALBUMS -> MusicGroupGrid(
                                 groups = albumGroups,
                                 fallbackIcon = Icons.Rounded.Album,
@@ -1458,6 +1574,10 @@ fun MusicScreen(
     if (showSettingsDialog) {
         MusicSettingsDialog(
             equalizer = equalizer,
+            bassFx = bassFx,
+            settings = audioSettings,
+            onSettingsChange = { persistAudio(it) },
+            onSelectPreset = { selectEqPreset(it) },
             sleepEndMs = sleepEndMs,
             onSetSleepMinutes = { mins ->
                 sleepEndMs = if (mins <= 0) 0L else System.currentTimeMillis() + mins * 60_000L
@@ -1468,11 +1588,47 @@ fun MusicScreen(
 }
 
 @Composable
+private fun MusicFilterRow(selected: MusicTrackFilter, onSelect: (MusicTrackFilter) -> Unit) {
+    val themeColor = MaterialTheme.colorScheme.primary
+    val filters = listOf(
+        MusicTrackFilter.ALL to R.string.all,
+        MusicTrackFilter.FAVORITES to R.string.favorites,
+        MusicTrackFilter.RECENT to R.string.music_filter_recent,
+        MusicTrackFilter.MOST to R.string.sort_most,
+        MusicTrackFilter.LONG to R.string.music_filter_long
+    )
+    Row(
+        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        filters.forEach { (filter, labelRes) ->
+            val active = filter == selected
+            Surface(
+                shape = RoundedCornerShape(999.dp),
+                color = if (active) themeColor.copy(alpha = 0.55f) else glassFillColor(0.14f),
+                border = BorderStroke(1.dp, if (active) themeColor else glassBorderColor(0.7f)),
+                modifier = Modifier.clip(RoundedCornerShape(999.dp)).clickable { onSelect(filter) }
+            ) {
+                Text(
+                    text = stringResource(labelRes),
+                    color = Color.White,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun SongListContent(
     tracks: List<MusicTrackView>,
     bottomPad: Dp,
     activeUri: String?,
     selectedKeys: Set<String>,
+    favorites: Set<String>,
+    onToggleFavorite: (MusicTrackView) -> Unit,
     onPlay: (Int) -> Unit,
     onToggleSelect: (String) -> Unit,
     onLongSelect: (String) -> Unit,
@@ -1498,8 +1654,10 @@ private fun SongListContent(
                 active = track.uriStr == activeUri,
                 selected = track.uriStr in selectedKeys,
                 selectionMode = selectedKeys.isNotEmpty(),
+                favorite = track.uriStr in favorites,
                 onClick = { if (selectedKeys.isNotEmpty()) onToggleSelect(track.uriStr) else onPlay(index) },
                 onLongClick = { onLongSelect(track.uriStr) },
+                onToggleFavorite = { onToggleFavorite(track) },
                 onTransfer = { onTransfer(track) },
                 onAddPlaylist = { onAddPlaylist(track) },
                 onDelete = { onDelete(track) },
@@ -1517,8 +1675,10 @@ private fun SongRowCard(
     active: Boolean,
     selected: Boolean,
     selectionMode: Boolean,
+    favorite: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
+    onToggleFavorite: () -> Unit,
     onTransfer: () -> Unit,
     onAddPlaylist: () -> Unit,
     onDelete: () -> Unit,
@@ -1571,6 +1731,14 @@ private fun SongRowCard(
                     }
                 }
             } else {
+                IconButton(onClick = onToggleFavorite, modifier = Modifier.size(36.dp)) {
+                    Icon(
+                        if (favorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                        contentDescription = stringResource(if (favorite) R.string.music_favorite_remove else R.string.music_favorite_add),
+                        tint = if (favorite) Color(0xFFFF5C8A) else Color.White,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
                 IconButton(onClick = onTransfer, modifier = Modifier.size(36.dp)) {
                     Icon(Icons.Rounded.Send, contentDescription = stringResource(R.string.transfer_title), tint = Color.White, modifier = Modifier.size(19.dp))
                 }
@@ -1891,6 +2059,8 @@ private fun FullScreenMusicPlayer(
     shuffleOn: Boolean,
     repeatMode: Int,
     lyrics: String?,
+    isFavorite: Boolean,
+    onToggleFavorite: () -> Unit,
     showLyrics: Boolean,
     showQueue: Boolean,
     onToggleLyrics: () -> Unit,
@@ -2094,6 +2264,14 @@ private fun FullScreenMusicPlayer(
                         }
                     }
                     showLyrics -> {
+                        val lrcLines = remember(lyrics) { LrcParser.parse(lyrics) }
+                        val activeLine = remember(lrcLines, positionMs) { LrcParser.activeIndex(lrcLines, positionMs) }
+                        val lyricListState = rememberLazyListState()
+                        LaunchedEffect(activeLine, showLyrics) {
+                            if (activeLine >= 0 && lrcLines.isNotEmpty()) {
+                                runCatching { lyricListState.animateScrollToItem(activeLine) }
+                            }
+                        }
                         Surface(
                             modifier = Modifier.fillMaxSize().clip(stageShape).clickable(onClick = onToggleLyrics),
                             shape = stageShape,
@@ -2106,7 +2284,26 @@ private fun FullScreenMusicPlayer(
                                 verticalArrangement = Arrangement.Center
                             ) {
                                 if (!lyrics.isNullOrBlank()) {
-                                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+                                    if (lrcLines.isNotEmpty()) {
+                                        LazyColumn(
+                                            state = lyricListState,
+                                            modifier = Modifier.weight(1f).fillMaxWidth(),
+                                            contentPadding = PaddingValues(vertical = 60.dp),
+                                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                                            horizontalAlignment = Alignment.CenterHorizontally
+                                        ) {
+                                            itemsIndexed(lrcLines) { idx, line ->
+                                                val active = idx == activeLine
+                                                Text(
+                                                    text = line.text.ifBlank { "..." },
+                                                    color = if (active) Color.White else Color.White.copy(alpha = 0.55f),
+                                                    style = MaterialTheme.typography.bodyLarge,
+                                                    fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
+                                                    textAlign = TextAlign.Center
+                                                )
+                                            }
+                                        }
+                                    } else Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
                                         Text(
                                             text = lyrics,
                                             color = Color.White,
@@ -2195,6 +2392,15 @@ private fun FullScreenMusicPlayer(
                     Text(track.displayArtist, color = Color.White.copy(alpha = 0.82f), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 GlassIconButton(
+                    icon = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                    contentDescription = stringResource(if (isFavorite) R.string.music_favorite_remove else R.string.music_favorite_add),
+                    onClick = onToggleFavorite,
+                    size = 42.dp,
+                    corner = 999.dp,
+                    filled = isFavorite
+                )
+                Spacer(Modifier.width(8.dp))
+                GlassIconButton(
                     icon = Icons.Rounded.Lyrics,
                     contentDescription = stringResource(R.string.lyrics_manual),
                     onClick = onToggleLyrics,
@@ -2220,7 +2426,7 @@ private fun FullScreenMusicPlayer(
             )
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(formatTimeMs(positionMs), color = Color.White.copy(alpha = 0.88f), style = MaterialTheme.typography.labelSmall)
-                Text(formatTimeMs(durationMs), color = Color.White.copy(alpha = 0.88f), style = MaterialTheme.typography.labelSmall)
+                Text("-" + formatTimeMs((durationMs - positionMs).coerceAtLeast(0L)), color = Color.White.copy(alpha = 0.88f), style = MaterialTheme.typography.labelSmall)
             }
 
             Spacer(Modifier.height(10.dp))
@@ -2337,6 +2543,8 @@ private fun MusicSearchScreen(
     onQueryChange: (String) -> Unit,
     history: List<String>,
     allTracks: List<MusicTrackView>,
+    favorites: Set<String>,
+    onToggleFavorite: (MusicTrackView) -> Unit,
     onSubmitSearch: (String) -> Unit,
     onRemoveHistory: (String) -> Unit,
     onClearHistory: () -> Unit,
@@ -2427,6 +2635,8 @@ private fun MusicSearchScreen(
                 bottomPad = 100.dp,
                 activeUri = null,
                 selectedKeys = emptySet(),
+                favorites = favorites,
+                onToggleFavorite = onToggleFavorite,
                 onPlay = { idx -> onPickTrack(results[idx], results) },
                 onToggleSelect = {},
                 onLongSelect = {},
@@ -2624,8 +2834,13 @@ private fun LyricsEditorDialog(initial: String, onDismiss: () -> Unit, onSave: (
 }
 
 @Composable
+@Composable
 private fun MusicSettingsDialog(
     equalizer: Equalizer?,
+    bassFx: BassBoost?,
+    settings: MusicAudioSettings,
+    onSettingsChange: (MusicAudioSettings) -> Unit,
+    onSelectPreset: (EqPresetDef) -> Unit,
     sleepEndMs: Long,
     onSetSleepMinutes: (Int) -> Unit,
     onDismiss: () -> Unit
@@ -2643,35 +2858,79 @@ private fun MusicSettingsDialog(
                     Icon(Icons.Rounded.GraphicEq, contentDescription = null, tint = ink, modifier = Modifier.size(18.dp))
                     Text(stringResource(R.string.equalizer_title), color = ink, fontWeight = FontWeight.Bold)
                 }
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    EqPresets.forEach { preset ->
+                        val active = settings.presetId == preset.id
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = if (active) themeColor.copy(alpha = 0.5f) else Color.White.copy(alpha = 0.08f),
+                            border = BorderStroke(1.dp, if (active) themeColor else themeColor.copy(alpha = 0.6f)),
+                            modifier = Modifier.clip(RoundedCornerShape(999.dp)).clickable { onSelectPreset(preset) }
+                        ) {
+                            Text(
+                                stringResource(preset.labelRes), color = ink,
+                                style = MaterialTheme.typography.labelSmall,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                            )
+                        }
+                    }
+                }
                 if (equalizer != null) {
                     val range = runCatching { equalizer.bandLevelRange }.getOrNull() ?: shortArrayOf(-1500, 1500)
-                    val bands = runCatching { equalizer.numberOfBands.toInt() }.getOrDefault(0)
-                    for (b in 0 until bands.coerceAtMost(5)) {
-                        var level by remember(b) {
-                            mutableFloatStateOf(runCatching { equalizer.getBandLevel(b.toShort()).toFloat() }.getOrDefault(0f))
-                        }
+                    val bands = runCatching { equalizer.numberOfBands.toInt() }.getOrDefault(0).coerceAtMost(10)
+                    for (b in 0 until bands) {
+                        val cur = settings.bandLevels.getOrNull(b)?.toFloat()
+                            ?: runCatching { equalizer.getBandLevel(b.toShort()).toFloat() }.getOrDefault(0f)
                         val hz = runCatching { equalizer.getCenterFreq(b.toShort()) / 1000 }.getOrDefault(0)
                         Column {
                             Text(if (hz >= 1000) "${hz / 1000} kHz" else "$hz Hz", color = ink.copy(alpha = 0.85f), style = MaterialTheme.typography.labelSmall)
                             Slider(
-                                value = level,
+                                value = cur,
                                 valueRange = range[0].toFloat()..range[1].toFloat(),
                                 onValueChange = { v ->
-                                    level = v
-                                    runCatching { equalizer.setBandLevel(b.toShort(), v.toInt().toShort()) }
+                                    val levels = (0 until bands).map { i ->
+                                        if (i == b) v.toInt() else (settings.bandLevels.getOrNull(i) ?: 0)
+                                    }
+                                    onSettingsChange(settings.copy(presetId = "custom", bandLevels = levels))
                                 },
-                                colors = SliderDefaults.colors(
-                                    thumbColor = Color.White,
-                                    activeTrackColor = themeColor,
-                                    inactiveTrackColor = Color.White.copy(alpha = 0.22f)
-                                )
+                                colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = themeColor, inactiveTrackColor = Color.White.copy(alpha = 0.22f))
                             )
                         }
                     }
                 } else {
                     Text(stringResource(R.string.equalizer_unsupported), color = ink.copy(alpha = 0.78f), style = MaterialTheme.typography.bodySmall)
                 }
-
+                if (bassFx != null) {
+                    Text(stringResource(R.string.music_bass_boost), color = ink, style = MaterialTheme.typography.labelMedium)
+                    Slider(
+                        value = settings.bassStrength.toFloat(),
+                        valueRange = 0f..1000f,
+                        onValueChange = { v -> onSettingsChange(settings.copy(bassStrength = v.toInt())) },
+                        colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = themeColor, inactiveTrackColor = Color.White.copy(alpha = 0.22f))
+                    )
+                }
+                Text(stringResource(R.string.music_playback_speed), color = ink, style = MaterialTheme.typography.labelMedium)
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f).forEach { sp ->
+                        val active = kotlin.math.abs(settings.speed - sp) < 0.01f
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (active) themeColor.copy(alpha = 0.5f) else Color.White.copy(alpha = 0.08f),
+                            border = BorderStroke(1.dp, if (active) themeColor else themeColor.copy(alpha = 0.65f)),
+                            modifier = Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable { onSettingsChange(settings.copy(speed = sp)) }
+                        ) {
+                            Text(
+                                text = (if (sp == 1f) "1x" else "${sp}x"),
+                                color = ink, style = MaterialTheme.typography.labelSmall,
+                                textAlign = TextAlign.Center, maxLines = 1,
+                                modifier = Modifier.padding(vertical = 7.dp)
+                            )
+                        }
+                    }
+                }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Icon(Icons.Rounded.Timer, contentDescription = null, tint = ink, modifier = Modifier.size(18.dp))
                     Text(stringResource(R.string.sleep_timer), color = ink, fontWeight = FontWeight.Bold)
@@ -2687,20 +2946,15 @@ private fun MusicSettingsDialog(
                         ) {
                             Text(
                                 text = if (mins == 0) stringResource(R.string.sleep_off) else "${mins}m",
-                                color = ink,
-                                style = MaterialTheme.typography.labelSmall,
-                                textAlign = TextAlign.Center,
-                                maxLines = 1,
+                                color = ink, style = MaterialTheme.typography.labelSmall,
+                                textAlign = TextAlign.Center, maxLines = 1,
                                 modifier = Modifier.padding(vertical = 8.dp)
                             )
                         }
                     }
                 }
-
             }
         },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.watch_ok), color = ink) }
-        }
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.watch_ok), color = ink) } }
     )
 }

@@ -473,4 +473,18 @@
     <string name="both_remote_desc">The other person chose the film on their device. Choose the same film from your own device too; no file is sent between devices.</string>
     <string name="both_remote_pick">Choose the film from my device</string>
     <string name="both_remote_toast">The other person selected the film</string>
+    <string name="music_filter_recent">ล่าสุด</string>
+    <string name="music_filter_long">ยาว</string>
+    <string name="music_favorite_add">เพิ่มในรายการโปรด</string>
+    <string name="music_favorite_remove">ลบออกจากรายการโปรด\nการตั้งค่าล่วงหน้า</string>
+    <string name="music_eq_presets">Presets</string>
+    <string name="music_eq_flat">แบน</string>
+    <string name="music_eq_rock">ร็อค</string>
+    <string name="music_eq_pop">ป๊อป</string>
+    <string name="music_eq_jazz">แจ๊ส</string>
+    <string name="music_eq_classical">คลาสสิค</string>
+    <string name="music_eq_bass">เบส</string>
+    <string name="music_eq_treble">เสียงแหลม</string>
+    <string name="music_bass_boost">เพิ่มเสียงเบส\nความเร็วในการเล่น</string>
+    <string name="music_playback_speed">Playback speed</string>
 </resources>

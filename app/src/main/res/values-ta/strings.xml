@@ -473,4 +473,18 @@
     <string name="both_remote_desc">The other person chose the film on their device. Choose the same film from your own device too; no file is sent between devices.</string>
     <string name="both_remote_pick">Choose the film from my device</string>
     <string name="both_remote_toast">The other person selected the film</string>
+    <string name="music_filter_recent">சமீபத்திய</string>
+    <string name="music_filter_long">நீளமானது</string>
+    <string name="music_favorite_add">பிடித்தவைகளில் சேர்க்கவும்</string>
+    <string name="music_favorite_remove">பிடித்தவையிலிருந்து அகற்று</string>
+    <string name="music_eq_presets">முன்னமைவுகள்</string>
+    <string name="music_eq_flat">பிளாட்</string>
+    <string name="music_eq_rock">ராக்</string>
+    <string name="music_eq_pop">பாப்</string>
+    <string name="music_eq_jazz">ஜாஸ்</string>
+    <string name="music_eq_classical">கிளாசிக்கல்</string>
+    <string name="music_eq_bass">பாஸ்</string>
+    <string name="music_eq_treble">ட்ரெபிள்</string>
+    <string name="music_bass_boost">பாஸ் பூஸ்ட்</string>
+    <string name="music_playback_speed">பின்னணி வேகம்</string>
 </resources>

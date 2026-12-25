@@ -473,4 +473,18 @@
     <string name="both_remote_desc">The other person chose the film on their device. Choose the same film from your own device too; no file is sent between devices.</string>
     <string name="both_remote_pick">Choose the film from my device</string>
     <string name="both_remote_toast">The other person selected the film</string>
+    <string name="music_filter_recent">সাম্প্রতিক</string>
+    <string name="music_filter_long">দীর্ঘ</string>
+    <string name="music_favorite_add">ফেভারিটে যোগ করুন</string>
+    <string name="music_favorite_remove">প্রিয় থেকে সরান</string>
+    <string name="music_eq_presets">প্রিসেট</string>
+    <string name="music_eq_flat">ফ্ল্যাট</string>
+    <string name="music_eq_rock">রক</string>
+    <string name="music_eq_pop">পপ</string>
+    <string name="music_eq_jazz">জ্যাজ</string>
+    <string name="music_eq_classical">ক্লাসিক্যাল</string>
+    <string name="music_eq_bass">বাস</string>
+    <string name="music_eq_treble">ট্রেবল</string>
+    <string name="music_bass_boost">বাস বুস্ট</string>
+    <string name="music_playback_speed">প্লেব্যাক গতি</string>
 </resources>

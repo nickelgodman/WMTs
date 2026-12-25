@@ -473,4 +473,18 @@
     <string name="both_remote_desc">The other person chose the film on their device. Choose the same film from your own device too; no file is sent between devices.</string>
     <string name="both_remote_pick">Choose the film from my device</string>
     <string name="both_remote_toast">The other person selected the film</string>
+    <string name="music_filter_recent">Dawî</string>
+    <string name="music_filter_long">Dirêj</string>
+    <string name="music_favorite_add">Têxe nav bijartan</string>
+    <string name="music_favorite_remove">Ji bijartan rake</string>
+    <string name="music_eq_presets">Presets</string>
+    <string name="music_eq_flat">Flat</string>
+    <string name="music_eq_rock">Rock</string>
+    <string name="music_eq_pop">Pop</string>
+    <string name="music_eq_jazz">Jazz</string>
+    <string name="music_eq_classical">Klasîk</string>
+    <string name="music_eq_bass">Bass</string>
+    <string name="music_eq_treble">Treble</string>
+    <string name="music_bass_boost">Zêdekirina bassê</string>
+    <string name="music_playback_speed">Leza Playback</string>
 </resources>

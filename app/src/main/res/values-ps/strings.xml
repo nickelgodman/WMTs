@@ -473,4 +473,18 @@
     <string name="both_remote_desc">The other person chose the film on their device. Choose the same film from your own device too; no file is sent between devices.</string>
     <string name="both_remote_pick">Choose the film from my device</string>
     <string name="both_remote_toast">The other person selected the film</string>
+    <string name="music_filter_recent">وروستي</string>
+    <string name="music_filter_long">اوږد</string>
+    <string name="music_favorite_add">په خوښیو کې اضافه کړئ</string>
+    <string name="music_favorite_remove">له خوښې څخه لرې کړئ</string>
+    <string name="music_eq_presets">presets</string>
+    <string name="music_eq_flat">فلیټ</string>
+    <string name="music_eq_rock">راک</string>
+    <string name="music_eq_pop">پاپ</string>
+    <string name="music_eq_jazz">جاز</string>
+    <string name="music_eq_classical">کلاسیک</string>
+    <string name="music_eq_bass">باس</string>
+    <string name="music_eq_treble">ټریبل</string>
+    <string name="music_bass_boost">باس وده</string>
+    <string name="music_playback_speed">پلے بیک سرعت</string>
 </resources>

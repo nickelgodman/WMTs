@@ -473,4 +473,18 @@
     <string name="both_remote_desc">The other person chose the film on their device. Choose the same film from your own device too; no file is sent between devices.</string>
     <string name="both_remote_pick">Choose the film from my device</string>
     <string name="both_remote_toast">The other person selected the film</string>
+    <string name="music_filter_recent">Последние</string>
+    <string name="music_filter_long">Длинный</string>
+    <string name="music_favorite_add">Добавить в избранное</string>
+    <string name="music_favorite_remove">Удалить из избранного</string>
+    <string name="music_eq_presets">Пресеты</string>
+    <string name="music_eq_flat">Плоский</string>
+    <string name="music_eq_rock">Рок</string>
+    <string name="music_eq_pop">Поп</string>
+    <string name="music_eq_jazz">Джаз</string>
+    <string name="music_eq_classical">Классика</string>
+    <string name="music_eq_bass">Бас</string>
+    <string name="music_eq_treble">Высокие частоты</string>
+    <string name="music_bass_boost">Усиление басов</string>
+    <string name="music_playback_speed">Скорость воспроизведения</string>
 </resources>

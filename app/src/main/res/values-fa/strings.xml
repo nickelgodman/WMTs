@@ -484,4 +484,18 @@
     <string name="both_remote_desc">فرد مقابل فیلم را روی دستگاه خودش انتخاب کرده. تو هم همان فیلم را از دستگاه خودت انتخاب کن؛ فایلی بین دستگاه‌ها فرستاده نمی‌شود.</string>
     <string name="both_remote_pick">انتخاب فیلم از دستگاه من</string>
     <string name="both_remote_toast">فرد مقابل فیلم را انتخاب کرد</string>
+    <string name="music_filter_recent">اخیر</string>
+    <string name="music_filter_long">طولانی</string>
+    <string name="music_favorite_add">افزودن به علاقه‌مندی‌ها</string>
+    <string name="music_favorite_remove">حذف از علاقه‌مندی‌ها</string>
+    <string name="music_eq_presets">پریست‌ها</string>
+    <string name="music_eq_flat">تخت</string>
+    <string name="music_eq_rock">راک</string>
+    <string name="music_eq_pop">پاپ</string>
+    <string name="music_eq_jazz">جاز</string>
+    <string name="music_eq_classical">کلاسیک</string>
+    <string name="music_eq_bass">بیس</string>
+    <string name="music_eq_treble">تریبل</string>
+    <string name="music_bass_boost">تقویت بیس</string>
+    <string name="music_playback_speed">سرعت پخش</string>
 </resources>

@@ -473,4 +473,18 @@
     <string name="both_remote_desc">The other person chose the film on their device. Choose the same film from your own device too; no file is sent between devices.</string>
     <string name="both_remote_pick">Choose the film from my device</string>
     <string name="both_remote_toast">The other person selected the film</string>
+    <string name="music_filter_recent">Terkini</string>
+    <string name="music_filter_long">Panjang</string>
+    <string name="music_favorite_add">Tambah pada kegemaran</string>
+    <string name="music_favorite_remove">Alih keluar daripada kegemaran</string>
+    <string name="music_eq_presets">Pratetap</string>
+    <string name="music_eq_flat">Rata</string>
+    <string name="music_eq_rock">Batu</string>
+    <string name="music_eq_pop">Pop</string>
+    <string name="music_eq_jazz">Jazz</string>
+    <string name="music_eq_classical">Klasik</string>
+    <string name="music_eq_bass">Bes</string>
+    <string name="music_eq_treble">Tiga kali ganda</string>
+    <string name="music_bass_boost">Rangsangan bes</string>
+    <string name="music_playback_speed">Kelajuan main balik</string>
 </resources>

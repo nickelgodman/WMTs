@@ -473,4 +473,18 @@
     <string name="both_remote_desc">The other person chose the film on their device. Choose the same film from your own device too; no file is sent between devices.</string>
     <string name="both_remote_pick">Choose the film from my device</string>
     <string name="both_remote_toast">The other person selected the film</string>
+    <string name="music_filter_recent">Πρόσφατο</string>
+    <string name="music_filter_long">Μακρύ</string>
+    <string name="music_favorite_add">Προσθήκη στα αγαπημένα</string>
+    <string name="music_favorite_remove">Αφαίρεση από τα αγαπημένα</string>
+    <string name="music_eq_presets">Προεπιλογές</string>
+    <string name="music_eq_flat">Διαμ</string>
+    <string name="music_eq_rock">Ροκ</string>
+    <string name="music_eq_pop">Ποπ</string>
+    <string name="music_eq_jazz">Τζαζ</string>
+    <string name="music_eq_classical">Κλασικό</string>
+    <string name="music_eq_bass">Μπάσο</string>
+    <string name="music_eq_treble">Τριμπλ</string>
+    <string name="music_bass_boost">Ενίσχυση μπάσων</string>
+    <string name="music_playback_speed">Ταχύτητα αναπαραγωγής</string>
 </resources>
