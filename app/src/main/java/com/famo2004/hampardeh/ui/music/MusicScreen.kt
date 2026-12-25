@@ -473,22 +473,6 @@ fun MusicScreen(
         }
     }
 
-    fun selectEqPreset(preset: EqPresetDef) {
-        val eq = equalizer ?: return
-        val range = runCatching { eq.bandLevelRange }.getOrNull() ?: shortArrayOf(-1500, 1500)
-        val bands = runCatching { eq.numberOfBands.toInt() }.getOrDefault(0).coerceAtMost(10)
-        val maxAbs = maxOf(kotlin.math.abs(range[0].toInt()), kotlin.math.abs(range[1].toInt())).toFloat()
-        val levels = (0 until bands).map { b ->
-            val hz = runCatching { eq.getCenterFreq(b.toShort()) / 1000f }.getOrDefault(1000f)
-            (eqGainForFrequency(preset.points, hz) * maxAbs).toInt().coerceIn(range[0].toInt(), range[1].toInt())
-        }
-        persistAudio(audioSettings.copy(presetId = preset.id, bandLevels = levels))
-    }
-
-    fun toggleFavorite(t: MusicTrackView) {
-        favorites = MusicFavoritesStore.toggle(context, t.uriStr)
-    }
-
     fun persistAudio(updated: MusicAudioSettings) {
         audioSettings = updated
         MusicAudioStore.save(context, updated)
@@ -506,6 +490,22 @@ fun MusicScreen(
             }
             player?.setPlaybackSpeed(updated.speed)
         }
+    }
+
+    fun selectEqPreset(preset: EqPresetDef) {
+        val eq = equalizer ?: return
+        val range = runCatching { eq.bandLevelRange }.getOrNull() ?: shortArrayOf(-1500, 1500)
+        val bands = runCatching { eq.numberOfBands.toInt() }.getOrDefault(0).coerceAtMost(10)
+        val maxAbs = maxOf(kotlin.math.abs(range[0].toInt()), kotlin.math.abs(range[1].toInt())).toFloat()
+        val levels = (0 until bands).map { b ->
+            val hz = runCatching { eq.getCenterFreq(b.toShort()) / 1000f }.getOrDefault(1000f)
+            (eqGainForFrequency(preset.points, hz) * maxAbs).toInt().coerceIn(range[0].toInt(), range[1].toInt())
+        }
+        persistAudio(audioSettings.copy(presetId = preset.id, bandLevels = levels))
+    }
+
+    fun toggleFavorite(t: MusicTrackView) {
+        favorites = MusicFavoritesStore.toggle(context, t.uriStr)
     }
 
     // Attach equalizer and bass boost when audio session becomes available.
@@ -2833,7 +2833,6 @@ private fun LyricsEditorDialog(initial: String, onDismiss: () -> Unit, onSave: (
     )
 }
 
-@Composable
 @Composable
 private fun MusicSettingsDialog(
     equalizer: Equalizer?,
